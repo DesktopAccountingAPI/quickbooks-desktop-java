@@ -12,7 +12,7 @@ The Java client for [Desktop Accounting API](https://www.desktopaccountingapi.co
 
 ## Install
 
-The artifact is `com.desktopaccountingapi:quickbooks-desktop` on [Maven Central](https://central.sonatype.com/artifact/com.desktopaccountingapi/quickbooks-desktop). The current version is **0.12.1**.
+The artifact is `com.desktopaccountingapi:quickbooks-desktop` on [Maven Central](https://central.sonatype.com/artifact/com.desktopaccountingapi/quickbooks-desktop). The current version is **0.12.2**.
 
 Maven:
 
@@ -20,20 +20,20 @@ Maven:
 <dependency>
   <groupId>com.desktopaccountingapi</groupId>
   <artifactId>quickbooks-desktop</artifactId>
-  <version>0.12.1</version>
+  <version>0.12.2</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin skip
-implementation("com.desktopaccountingapi:quickbooks-desktop:0.12.1")
+implementation("com.desktopaccountingapi:quickbooks-desktop:0.12.2")
 ```
 
 Gradle (Groovy DSL):
 
 ```groovy skip
-implementation 'com.desktopaccountingapi:quickbooks-desktop:0.12.1'
+implementation 'com.desktopaccountingapi:quickbooks-desktop:0.12.2'
 ```
 
 ## Requirements
@@ -201,7 +201,7 @@ QuickBooks only processes requests while the end user's Web Connector is running
 
 ```java
 RequestHandle<Invoice> handle = client.qbd().invoices().enqueue().create(
-    new InvoiceCreateInput("80000001-1700000000"),
+    new InvoiceCreateInput("80000001-1700000000").transactionDate(LocalDate.of(2026, 10, 5)),
     RequestOptions.builder().queueTtl(Duration.ofHours(1)).idempotencyKey("order-8813-invoice").build());
 System.out.println(handle.id() + " is " + handle.request().status()); // req_... is queued
 Invoice invoice = handle.await(Duration.ofMinutes(2));               // the typed Invoice, or the typed exception
@@ -399,7 +399,7 @@ When the API answers `504 QBD_REQUEST_TIMEOUT` (the request reached QuickBooks b
 
 ```java
 try {
-    client.qbd().invoices().create(new InvoiceCreateInput("80000001-1700000000"),
+    client.qbd().invoices().create(new InvoiceCreateInput("80000001-1700000000").transactionDate(LocalDate.of(2026, 10, 5)),
         RequestOptions.builder().idempotencyKey("order-8814-invoice").build());
 } catch (RequestPendingException e) {
     Request request = client.requests().retrieve(e.requestId());
@@ -412,7 +412,7 @@ try {
 Operations that support async mode are also available under `enqueue()`. They return a `RequestHandle<T>` as soon as the API queued the request (`Prefer: respond-async`, `202 Accepted`):
 
 ```java
-RequestHandle<Invoice> handle = client.qbd().invoices().enqueue().create(new InvoiceCreateInput("80000001-1700000000"),
+RequestHandle<Invoice> handle = client.qbd().invoices().enqueue().create(new InvoiceCreateInput("80000001-1700000000").transactionDate(LocalDate.of(2026, 10, 5)),
     RequestOptions.builder().queueTtl(Duration.ofHours(1)).build());
 System.out.println(handle.id() + " " + handle.request().status()); // req_... queued
 Request current = handle.status();                       // GET /v1/requests/{id}, current Request
@@ -518,7 +518,7 @@ mise install
 mise run check   # build with -Xlint:all -Werror for Java 11, unit tests, conformance suite, javadoc, examples, README samples, Central bundle dry run
 ```
 
-To build from source, clone the repository and run `mvn -B install -DskipTests`; that puts `com.desktopaccountingapi:quickbooks-desktop:0.12.1` into your local Maven repository. Code under `src/main/java/com/desktopaccountingapi/quickbooksdesktop/{models,services}`, `DesktopAccountingApiClient.java` and this README are generated; `mise run check` compiles every Java sample in this README with `-Xlint:all -Werror` and runs the quickstart against the conformance mock server. See [CONTRIBUTING.md](CONTRIBUTING.md).
+To build from source, clone the repository and run `mvn -B install -DskipTests`; that puts `com.desktopaccountingapi:quickbooks-desktop:0.12.2` into your local Maven repository. Code under `src/main/java/com/desktopaccountingapi/quickbooksdesktop/{models,services}`, `DesktopAccountingApiClient.java` and this README are generated; `mise run check` compiles every Java sample in this README with `-Xlint:all -Werror` and runs the quickstart against the conformance mock server. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
