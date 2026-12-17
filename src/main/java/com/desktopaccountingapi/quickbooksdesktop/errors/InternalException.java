@@ -1,7 +1,7 @@
 package com.desktopaccountingapi.quickbooksdesktop.errors;
 
 /**
- * An internal error in Desktop Accounting API. Check {@link #outcome()}: when it is {@code pending} or {@code unknown}, look up the request with {@code client.requests().retrieve(...)} before retrying.
+ * An internal error in Desktop Accounting API. Check {@link #outcome()}: do not resend a pending or unknown write. Check the request by ID with {@code client.requests().retrieve(...)}. For an unknown outcome, also verify the change in QuickBooks.
  *
  * <p>Thrown for error type {@code INTERNAL_ERROR}.
  */

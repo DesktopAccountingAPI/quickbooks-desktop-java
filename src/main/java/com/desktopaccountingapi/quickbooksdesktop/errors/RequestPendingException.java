@@ -3,13 +3,11 @@ package com.desktopaccountingapi.quickbooksdesktop.errors;
 import com.desktopaccountingapi.quickbooksdesktop.models.Request;
 
 /**
- * The call stopped waiting while the request was still queued or running in QuickBooks Desktop:
- * its time budget ran out, or a poll failed (429, 5xx, 404, network). A failed poll says nothing
- * about the write, so the SDK throws this instead of the poll's own exception. The request was not
- * canceled and may still complete: look it up later with
- * {@code client.requests().retrieve(requestId())}, or wait for the {@code request.succeeded} /
- * {@code request.failed} webhook. Never resubmit a write in this state with a new key; that could
- * create a duplicate. Resending with {@link #idempotencyKey()} returns the original request.
+ * The SDK did not return a final result: the call's time budget ran out, a poll failed (429, 5xx,
+ * 404, network), or a single check found the request unfinished. A failed poll says nothing about
+ * the write, so the SDK throws this instead of the poll's own exception. Check the request by ID
+ * ({@code client.requests().retrieve(requestId())}) or wait for a subscribed webhook such as
+ * {@code request.succeeded} / {@code request.failed}. Do not resend a pending write.
  */
 public class RequestPendingException extends DaapiException {
     private static final long serialVersionUID = 1L;
@@ -38,10 +36,11 @@ public class RequestPendingException extends DaapiException {
      * @param idempotencyKey the write's {@code Idempotency-Key}, or null
      */
     public RequestPendingException(String requestId, Request request, ApiException timeoutError, DaapiException pollError, String idempotencyKey) {
-        super("Request " + requestId + " is still " + (request != null && request.status() != null ? request.status() : "pending")
-            + (pollError == null ? " after the timeout" : ": checking it failed (" + pollError.getMessage() + ")")
-            + ". It was not canceled; retrieve it later with client.requests().retrieve(\"" + requestId + "\")"
-            + (idempotencyKey == null ? "." : " or resend it only with Idempotency-Key " + idempotencyKey + "."),
+        super("The SDK did not return a final result for request " + requestId
+            + (pollError == null ? "" : " (checking it failed: " + pollError.getMessage() + ")") + "."
+            + (request != null && request.status() != null ? " Last observed status was " + request.status() + "." : "")
+            + " Check the request by ID with client.requests().retrieve(\"" + requestId + "\") or wait for a subscribed webhook."
+            + " Do not resend a pending write.",
             timeoutError != null ? timeoutError : pollError, idempotencyKey);
         this.requestId = requestId;
         this.request = request;
@@ -50,7 +49,7 @@ public class RequestPendingException extends DaapiException {
     }
 
     /**
-     * The {@code 504 QBD_REQUEST_TIMEOUT} exception (with {@code details.diagnosis}) that started the wait.
+     * The {@code 504 QBD_REQUEST_TIMEOUT} exception (with {@code details.diagnosis} when available) that started the wait.
      *
      * @return the exception, or null
      */
@@ -61,7 +60,7 @@ public class RequestPendingException extends DaapiException {
     /**
      * The failed poll that ended the wait. It says nothing about the write.
      *
-     * @return the exception, or null when the time budget ended
+     * @return the exception, or null when no poll failed
      */
     public DaapiException pollError() {
         return pollError;

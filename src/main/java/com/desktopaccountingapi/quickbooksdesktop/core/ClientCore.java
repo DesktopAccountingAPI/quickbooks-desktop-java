@@ -308,12 +308,6 @@ public final class ClientCore {
                 // QuickBooks answered, but the API could not map the answer (for example
                 // QBD_RESPONSE_UNREADABLE, outcome applied): throw that catalog error (codex review #4).
                 if (m.get("error") instanceof Map) throw errorFromRequest(id, status, m.get("error"));
-                // A single write the platform recovered after a lost acknowledgement: QuickBooks applied
-                // it, but its response body never arrived, so there is no result to return (review R3-03).
-                // This comes before the expiry check: an expired recovered write is still this error (SA-03).
-                if (m.get("result") == null && (Boolean.TRUE.equals(m.get("recovered")) || m.get("recoveredObjectId") instanceof String)) {
-                    throw recoveredWriteError(id, m.get("recoveredObjectId") instanceof String ? (String) m.get("recoveredObjectId") : null);
-                }
                 if (Boolean.TRUE.equals(m.get("resultExpired"))) {
                     throw new DaapiException("Request " + id + " succeeded, but its result is no longer stored (resultExpired).");
                 }
@@ -371,23 +365,6 @@ public final class ClientCore {
         } catch (RuntimeException e) {
             throw new DaapiException("Could not parse the request resource: " + e.getMessage(), e);
         }
-    }
-
-    private static ResultUnavailableException recoveredWriteError(String id, String objectId) {
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("requestId", id);
-        details.put("reason", "result_unavailable");
-        details.put("recoveredObjectId", objectId);
-        Map<String, Object> e = new LinkedHashMap<>();
-        e.put("type", "INTERNAL_ERROR");
-        e.put("code", "INTERNAL_ERROR");
-        e.put("message", "Request " + id + " completed and QuickBooks applied it, but its result is not available: the platform recovered the write without QuickBooks' response. "
-            + (objectId == null ? "" : "Retrieve the object by its ID " + objectId + ". ") + "Do not send it again.");
-        e.put("requestId", id);
-        e.put("retryable", Boolean.FALSE);
-        e.put("outcome", "applied");
-        e.put("details", details);
-        return new ResultUnavailableException(ApiErrorInfo.of(null, e, Headers.empty(), null, null));
     }
 
     private static ApiException errorFromRequest(String id, String status, Object error) {

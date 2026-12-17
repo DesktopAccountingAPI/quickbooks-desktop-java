@@ -1,7 +1,7 @@
 package com.desktopaccountingapi.quickbooksdesktop.errors;
 
 /**
- * A write was sent to QuickBooks Desktop but no result came back, so it may or may not have been applied. The SDK never retries it. Look the record up (for example by {@code externalId} or {@code refNumber}) before trying again.
+ * A write was sent to QuickBooks Desktop but no result came back, so it may or may not have been applied. The SDK never retries it. Do not resend a pending or unknown write. Check the request by ID. For an unknown outcome, also verify the change in QuickBooks (for example by {@code externalId} or {@code refNumber}).
  *
  * <p>Thrown for error type {@code OUTCOME_UNKNOWN_ERROR}.
  */

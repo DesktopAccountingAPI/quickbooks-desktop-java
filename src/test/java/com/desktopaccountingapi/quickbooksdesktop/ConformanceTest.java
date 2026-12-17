@@ -510,9 +510,6 @@ class ConformanceTest {
             actual.put("lastId", c.lastId());
             actual.put("lastUpdatedAt", c.lastUpdatedAt());
         }
-        if (t instanceof ResultUnavailableException) {
-            actual.put("recoveredObjectId", ((ResultUnavailableException) t).recoveredObjectId());
-        }
         if (t instanceof RequestPendingException) {
             RequestPendingException p = (RequestPendingException) t;
             actual.put("requestId", p.requestId());

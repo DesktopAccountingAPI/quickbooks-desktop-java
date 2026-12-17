@@ -15,8 +15,6 @@ public final class WebhookEventType {
     public static final String REQUEST_CANCELED = "request.canceled";
     /** A write became {@code outcome_unknown}. */
     public static final String REQUEST_OUTCOME_UNKNOWN = "request.outcome_unknown";
-    /** An {@code outcome_unknown} write was resolved by recovery. */
-    public static final String REQUEST_OUTCOME_RESOLVED = "request.outcome_resolved";
     /** An auth session finished and the first health check passed. */
     public static final String CONNECTION_SETUP_COMPLETED = "connection.setup_completed";
     /** The derived connection status changed. */

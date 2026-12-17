@@ -46,9 +46,9 @@ public class DaapiException extends RuntimeException {
 
     /**
      * The {@code Idempotency-Key} the SDK sent for the write that raised this exception (generated
-     * once per call unless you set {@code RequestOptions.idempotencyKey}), else null. Resend a write
-     * whose outcome is {@code pending} or {@code unknown}, or that failed without a response, only
-     * with this key: the API then returns the original request instead of writing twice.
+     * once per call unless you pass one with {@code RequestOptions.idempotent(key)}), else null. Check a pending
+     * write by request ID. For an unknown outcome, check the request and verify the change in
+     * QuickBooks. Do not resend either.
      *
      * @return the key, or null
      */

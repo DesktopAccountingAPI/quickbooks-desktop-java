@@ -12,7 +12,7 @@ The Java client for [Desktop Accounting API](https://www.desktopaccountingapi.co
 
 ## Install
 
-The artifact is `com.desktopaccountingapi:quickbooks-desktop` on [Maven Central](https://central.sonatype.com/artifact/com.desktopaccountingapi/quickbooks-desktop). The current version is **0.12.5**.
+The artifact is `com.desktopaccountingapi:quickbooks-desktop` on [Maven Central](https://central.sonatype.com/artifact/com.desktopaccountingapi/quickbooks-desktop). The current version is **1.0.0**.
 
 Maven:
 
@@ -20,20 +20,20 @@ Maven:
 <dependency>
   <groupId>com.desktopaccountingapi</groupId>
   <artifactId>quickbooks-desktop</artifactId>
-  <version>0.12.5</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin skip
-implementation("com.desktopaccountingapi:quickbooks-desktop:0.12.5")
+implementation("com.desktopaccountingapi:quickbooks-desktop:1.0.0")
 ```
 
 Gradle (Groovy DSL):
 
 ```groovy skip
-implementation 'com.desktopaccountingapi:quickbooks-desktop:0.12.5'
+implementation 'com.desktopaccountingapi:quickbooks-desktop:1.0.0'
 ```
 
 ## Requirements
@@ -53,7 +53,7 @@ export DAAPI_SECRET_KEY="sk_test_..."
 
 `DesktopAccountingApiClient.fromEnv()` reads `DAAPI_SECRET_KEY` (and `DAAPI_BASE_URL`, if set); `DesktopAccountingApiClient.builder().apiKey(...)` takes it explicitly. The SDK checks the key's format and checksum locally, so a mistyped key fails before any network call.
 
-A secret key can read and write every connected company file in its project. Keep it on your server, in a secret manager or environment variable. Never ship it to a browser or client app, and never commit it. The API refuses browser requests from other origins on purpose. If a key leaks, revoke it in the dashboard and create a new one. See [Authentication and API keys](https://www.desktopaccountingapi.com/docs/get-started/authentication/).
+A full-access key can change every connected file in its project. A read-only key cannot. Keep it on your server, in a secret manager or environment variable. Never ship it to a browser or client app, and never commit it. The API refuses browser requests from other origins on purpose. If a key leaks, revoke it in the dashboard and create a new one. See [Authentication and API keys](https://www.desktopaccountingapi.com/docs/get-started/authentication/).
 
 ## Quickstart
 
@@ -120,7 +120,7 @@ More options, and what to do when a cursor expires, are in [Pagination](#paginat
 
 ### Create a record with an idempotency key
 
-Every write sends an `Idempotency-Key`. Pass your own, derived from your data, so a retry after a crash or timeout returns the first result instead of creating a duplicate:
+Every write sends an `Idempotency-Key`. Save one key per write. SDKs generate a new key per call unless you supply one. For an allowed retry within seven days, send the identical request with its original key:
 
 ```java
 Invoice invoice = client.qbd().invoices().create(
@@ -276,6 +276,7 @@ client.qbd().invoices().retrieve("7-1700000000", opts);
 - Filters such as `updatedAfter` accept a `String`, `LocalDate` or `OffsetDateTime`.
 - Enums are open: fields are `String`, and the known values are constants (`DateMacro.THIS_MONTH`, `RequestStatus.SUCCEEDED`). Values added to the API later pass through unchanged.
 - Input objects have fluent setters. Fields you never set are not sent. On clearable fields, `null` sends JSON `null` and clears the value in QuickBooks.
+- To bill or receive part of a purchase order, set a bill's or item receipt's lines with `purchaseItemLines(List.of(line, linkedLine))`, where `linkedLine` is a `PurchaseItemLineCreateInput` with `linkToTransactionLine`, and read them back with `purchaseItemLines()`.
 - Required fields are checked before the request is sent, not by the compiler: a required field you never set throws `DaapiException` and nothing is sent. The constructor that takes the required fields (`new InvoiceCreateInput(customerId)`) is the way to have the compiler check them:
 
 ```java
@@ -356,9 +357,9 @@ Every exception extends `DaapiException` (unchecked).
 | `IntegrationException` | `INTEGRATION_ERROR`: QuickBooks rejected the request |
 | `OutcomeUnknownException` | `OUTCOME_UNKNOWN_ERROR`: a write may or may not have been applied |
 | `InternalException` | `INTERNAL_ERROR` |
-| `ResultUnavailableException` | The result is no longer available (subclass of `InternalException`). For an applied write (`outcome` `applied`), never send it again; read the object instead (`recoveredObjectId()` when set). For a read (`not_applicable`), it is safe to send it again |
+| `ResultUnavailableException` | The result is no longer available (subclass of `InternalException`). For an applied write (`outcome` `applied`), never send it again; read the object instead. For a read (`not_applicable`), it is safe to send it again |
 | `ApiConnectionException` / `ApiTimeoutException` | No response after all retries |
-| `RequestPendingException` | The call's time budget ran out while the request was still queued or running |
+| `RequestPendingException` | The SDK did not return a final result. Check the request by ID or wait for a subscribed webhook. Do not resend a pending write. |
 | `WebhookVerificationException` | Webhook signature or timestamp check failed |
 
 Exceptions are in `com.desktopaccountingapi.quickbooksdesktop.errors`. `ApiException` exposes every field of the error body: `status()`, `type()`, `code()`, `getMessage()`, `userFacingMessage()`, `httpStatusCode()`, `integrationCode()`, `requestId()` (falls back to the `Daapi-Request-Id` header; `getRequestId()` is the same value), `errorCause()` (the API's `cause`; `getCause()` is the Java exception chain), `fixes()` (`actor()`, `action()`), `docsUrl()`, `retryable()`, `outcome()`, `param()`, `details()` and `headers()`. Codes are constants in `models.ErrorCode`, types in `models.ErrorType`:
@@ -385,7 +386,7 @@ Include the `requestId()` when you contact support. See the [error handling guid
 - Retried: network errors before a response (connection failure, reset, timeout) for reads and writes, `429`, and `5xx` responses with `Daapi-Should-Retry: true`, up to `maxRetries` (default 2).
 - Never retried: `Daapi-Should-Retry: false`, and errors whose `outcome` is `unknown` or `pending`.
 - Backoff: 0.5 s, 1 s, 2 s ... up to 8 s with jitter. `Retry-After` (seconds or HTTP date, including `0`) is honored; a value above 60 s throws instead of waiting.
-- Every write sends an `Idempotency-Key`: yours (`RequestOptions.idempotencyKey`) or a UUID generated once per call and reused on every retry of that call, so a retried write is applied once. See the [idempotency guide](https://www.desktopaccountingapi.com/docs/guides/idempotency/).
+- Every write sends an `Idempotency-Key`. Save one key per write. SDKs generate a new key per call unless you supply one. For an allowed retry within seven days, send the identical request with its original key: pass it with `RequestOptions.idempotent(key)`. The SDK reuses a call's key on its own retries of that call. See the [idempotency guide](https://www.desktopaccountingapi.com/docs/guides/idempotency/).
 
 ## Timeouts
 
@@ -395,7 +396,7 @@ There are three timeouts:
 - `totalTimeout` (client side, no default) limits the whole call: every attempt, the waits between retries and the wait for a pending request. An attempt still running when it ends is cut off (`ApiTimeoutException`), and no retry starts that could not finish in time.
 - `serverTimeout` (`Daapi-Timeout-Seconds`) is how long the API waits for QuickBooks before it answers. When it is longer than `timeout`, each attempt waits `serverTimeout + 10 s`.
 
-When the API answers `504 QBD_REQUEST_TIMEOUT` (the request reached QuickBooks but has not finished), the SDK does not resubmit. It long-polls `GET /v1/requests/{id}?waitSeconds=...` until the call's time budget (`totalTimeout`, else `timeout`) is used, then returns the result, throws the request's typed error, or throws `RequestPendingException` with `requestId()`. It also throws `RequestPendingException`, never the poll's own exception, when a poll fails (`429`, `5xx`, `404`, network): that failure says nothing about the write. `timeoutError()` is the original 504 and `idempotencyKey()` the key the write was sent with; resend only with that key. The request keeps running; look it up later:
+After `504 QBD_REQUEST_TIMEOUT`, the SDK polls the original request by ID while time remains. It does not resubmit: it long-polls `GET /v1/requests/{id}?waitSeconds=...` until the call's time budget (`totalTimeout`, else `timeout`) is used, then returns the result, throws the request's typed error, or throws `RequestPendingException` with `requestId()`. It also throws `RequestPendingException`, never the poll's own exception, when a poll fails (`429`, `5xx`, `404`, network): that failure says nothing about the write. `timeoutError()` is the original 504 and `idempotencyKey()` the key the write was sent with. Check a pending write by request ID. For an unknown outcome, check the request and verify the change in QuickBooks. Do not resend either. To check later:
 
 ```java
 try {
@@ -403,7 +404,7 @@ try {
         RequestOptions.builder().idempotencyKey("order-8814-invoice").build());
 } catch (RequestPendingException e) {
     Request request = client.requests().retrieve(e.requestId());
-    System.out.println(request.status()); // still "queued" or "running"; a webhook reports the result
+    System.out.println(request.status()); // the current status. A webhook reports status. Retrieve the request for its result.
 }
 ```
 
@@ -454,7 +455,7 @@ System.out.println(rs + " " + xml);
 
 ## Porting from Conductor
 
-Conductor publishes no Java SDK, so Java code written against Conductor calls its REST API directly. This SDK sends the same paths, parameters and JSON field names; the table maps the Conductor pieces to the SDK.
+Conductor publishes no Java SDK, so Java code written against Conductor calls its REST API directly. Use the table below to map Conductor REST calls to this SDK. Compare each call's filters and JSON fields, especially custom field definitions.
 
 | Conductor (REST or `conductor-node`) | This SDK |
 | --- | --- |
@@ -497,11 +498,11 @@ What changes beyond names: every write carries an `Idempotency-Key`, only safe f
 
 ## Versioning and changelog
 
-- The SDK follows [semantic versioning](https://semver.org/). Before 1.0, a minor version may contain breaking changes; they are marked Breaking in the [CHANGELOG](https://github.com/DesktopAccountingAPI/quickbooks-desktop-java/blob/main/CHANGELOG.md).
+- The SDK follows [semantic versioning](https://semver.org/): from 1.0.0, a breaking change needs a new major version. Before 1.0, a minor version could contain breaking changes; they are marked Breaking in the [CHANGELOG](https://github.com/DesktopAccountingAPI/quickbooks-desktop-java/blob/main/CHANGELOG.md).
 - The Java, Node.js, Python and .NET SDKs and the [MCP server](https://github.com/DesktopAccountingAPI/quickbooks-desktop-mcp) are released together with the same version number, generated from the same API contract.
 - Every release is listed in [CHANGELOG.md](CHANGELOG.md) and tagged `v<version>` on GitHub.
-- The HTTP API is versioned in its path (`/v1`) and is additive-only from launch day. After launch, a breaking change requires a new version or an announced deprecation. Additive changes include new operations, fields, enum values and error codes; accept fields and enum values you do not know. This HTTP policy is separate from SDK versioning.
-- `.daapi-sdk.json` records the contract's SHA-256 (`8f752ea41eb0...` for this release), and `SdkInfo.VERSION`, `SdkInfo.API_VERSION` and `SdkInfo.CONTRACT_SHA256` expose the same at runtime.
+- The HTTP API is versioned in its path (`/v1`). Since 2026-12-17, with SDK 1.0.0, `/v1` changes are additive only. Breaking API changes require a new version path. This policy applies regardless of client or SDK version. Additive changes include new operations, fields, enum values and error codes; accept fields and enum values you do not know.
+- `.daapi-sdk.json` records the contract's SHA-256 (`ee48454ea5d5...` for this release), and `SdkInfo.VERSION`, `SdkInfo.API_VERSION` and `SdkInfo.CONTRACT_SHA256` expose the same at runtime.
 
 ## Support
 
@@ -518,7 +519,7 @@ mise install
 mise run check   # build with -Xlint:all -Werror for Java 11, unit tests, conformance suite, javadoc, examples, README samples, Central bundle dry run
 ```
 
-To build from source, clone the repository and run `mvn -B install -DskipTests`; that puts `com.desktopaccountingapi:quickbooks-desktop:0.12.5` into your local Maven repository. Code under `src/main/java/com/desktopaccountingapi/quickbooksdesktop/{models,services}`, `DesktopAccountingApiClient.java` and this README are generated; `mise run check` compiles every Java sample in this README with `-Xlint:all -Werror` and runs the quickstart against the conformance mock server. See [CONTRIBUTING.md](CONTRIBUTING.md).
+To build from source, clone the repository and run `mvn -B install -DskipTests`; that puts `com.desktopaccountingapi:quickbooks-desktop:1.0.0` into your local Maven repository. Code under `src/main/java/com/desktopaccountingapi/quickbooksdesktop/{models,services}`, `DesktopAccountingApiClient.java` and this README are generated; `mise run check` compiles every Java sample in this README with `-Xlint:all -Werror` and runs the quickstart against the conformance mock server. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -1,18 +1,18 @@
 {
   "repository": "DesktopAccountingAPI/quickbooks-desktop-java",
-  "sdkVersion": "0.12.5",
+  "sdkVersion": "1.0.0",
   "generator": {
     "name": "packages/sdk-generator",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "contract": {
     "path": "packages/api-contract/generated/openapi.json",
-    "sha256": "8f752ea41eb0efeb55f2d142156309908061ff6e6a6a7b9d6a2b44318e1dee38",
+    "sha256": "ee48454ea5d53700b96b9ac8f40991b3e3cfb06d981074144817e37f3cb85e1a",
     "openapi": "3.1.0",
     "apiVersion": "1.0.0"
   },
   "operations": 439,
-  "models": 1663,
+  "models": 1664,
   "enums": 127,
   "generatedFiles": [
     "api.md",
@@ -1397,6 +1397,7 @@
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemInventoryAssemblyLine.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemLine.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemLineCreateInput.java",
+    "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemLineCreateInputFields.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemLineUpdateInput.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemListParams.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/ItemReceipt.java",
@@ -1538,6 +1539,7 @@
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PrimaryContact.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PrimaryContactInput.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PrimaryContactRelation.java",
+    "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PurchaseItemLineCreateInput.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PurchaseOrder.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PurchaseOrderCreateInput.java",
     "src/main/java/com/desktopaccountingapi/quickbooksdesktop/models/PurchaseOrderDeleted.java",

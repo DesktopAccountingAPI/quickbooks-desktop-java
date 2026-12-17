@@ -170,8 +170,8 @@ public final class RequestOptions {
 
         /**
          * Idempotency key for a write. Without one the SDK generates a UUID per call and reuses it on
-         * every retry of that call. Set your own (for example derived from an order ID) to make
-         * repeated calls across process restarts safe.
+         * every retry of that call. Save a key per write. For an allowed retry within seven days, pass
+         * the original key with the identical request.
          *
          * @param idempotencyKey 1 to 255 printable ASCII characters
          * @return this builder
